@@ -1,154 +1,113 @@
-# GU LMS - Review 2 Final Report
+# GU LMS - Review 2 Verification Report
 
-## Executive summary
+## 1. Files inspected
 
-GU LMS is a working Angular 18 and Spring Boot 3.5 learning management system with PostgreSQL persistence, Flyway migrations, JWT authentication, role-specific dashboards, JDBC reporting, assignment workflows and responsive layouts.
+- Backend security, API controllers, service layer, repositories, quiz entities, Flyway migrations, Maven configuration, and integration tests.
+- Angular API service, dashboard, package configuration, test configuration, and GitHub Actions workflow.
+- PostgreSQL properties, Docker Compose configuration, README, architecture, database design, audit, contribution notes, and this report.
 
-## Features completed
+## 2. Actual problems discovered
 
-- Role-specific Admin, Instructor and Student dashboards.
-- Secure login, registration, logout and BCrypt password hashing.
-- Database-backed JWT authentication with immediate inactive-user deactivation.
-- Admin user CRUD, role changes and activation state.
-- Authenticated profile update endpoint that prevents role or status escalation.
-- Instructor-owned course, lesson and assignment CRUD.
-- Student catalog search, enrollment and duplicate-enrollment protection.
-- Lesson completion and progress derived from database completion records.
-- Assignment creation, deadlines, submission, duplicate-submission protection, grading and feedback.
-- Admin and instructor analytics restricted to their own scope.
-- Persistent activity feed and platform settings.
-- NamedParameterJdbcTemplate reporting and direct JDBC health checks.
-- V3 migration with submission uniqueness and lookup indexes.
-- V4 migration for quiz creation, questions and attempts.
-- Assignment edit/delete controls and due-date handling.
-- Dedicated student grade and feedback history.
-- Quiz API workflow for instructor-owned quizzes and student attempts.
+- Quiz attempts accepted answer lists with missing or extra answers and silently treated malformed answer values as incorrect.
+- Quiz question ordering was unspecified between retrieval and grading.
+- Student submission history loaded all submissions and filtered in memory.
+- Review 2 documents overstated full quiz UI support, described only three migrations, and contained stale test/audit figures.
+- Database diagram marked application-level ID associations as foreign keys even though migrations do not declare SQL foreign-key constraints.
+- PostgreSQL is configured, but live database verification could not be completed because credentials and PostgreSQL client tooling are unavailable.
+- Frontend tests exist but cover only the API service; dashboard/user workflow coverage remains limited.
 
-## Files created or modified
+## 3. Files modified
 
-Key modified backend files include `ApiController.java`, `LmsService.java`, `JdbcHealthService.java`, `Lesson.java`, `LessonCompletion.java`, `Assignment.java`, `Repositories.java`, and `V3__submission_constraints_and_lookup_indexes.sql`.
+- `backend/src/main/java/com/lms/LmsService.java`
+- `backend/src/main/java/com/lms/Repositories.java`
+- `backend/src/test/java/com/lms/QuizWorkflowTests.java`
+- `frontend/package-lock.json`
+- `README.md`
+- `CONTRIBUTING.md`
+- `docs/database-design.md`
+- `docs/review-2-audit.md`
+- `docs/REVIEW-2-FINAL-REPORT.md`
 
-Key frontend changes are in `dashboard.component.ts`, `dashboard-workspace.component.html`, and `api.service.ts`.
+No commit or push was made. `prompt2.md` was not modified.
 
-Documentation and submission files include `docs/review-2-audit.md`, `docs/database-design.md`, `docs/REVIEW-2-FINAL-REPORT.md`, `submission/Review-2-Presentation.pptx`, and `submission/Review-2-Presentation.pdf`.
+## 4. Exact changes and bugs fixed
 
-## Database changes
+- Quiz questions now have stable ID ordering for both student retrieval and server-side scoring.
+- Quiz attempts require exactly one answer per question; malformed and out-of-range answer indexes return a bad-request response.
+- Quiz question options must be 2–10 non-empty strings, each at most 300 characters.
+- Student submission history now uses a repository query scoped to the authenticated student ID.
+- Added MockMvc integration coverage for quiz creation, question privacy, successful grading/history, unenrolled access, invalid answer counts, and invalid options.
+- Applied compatible, non-forced npm security updates; no Angular major version upgrade was attempted.
+- Corrected the database ER documentation to describe application relationships rather than nonexistent foreign-key constraints, and documented quiz tables.
+- Updated README/audit/report for V4, quiz API versus UI scope, tests, PostgreSQL verification, and current audit results.
 
-- V1: baseline application tables.
-- V2: widened text fields and added lookup indexes.
-- V3: unique assignment/student submissions and additional course, assignment, submission and lesson-completion indexes.
-- Hibernate remains in `ddl-auto=validate` mode.
+## 5. Security improvements
 
-## Security improvements
+- Quiz correct answers are not returned by the student question endpoint.
+- Quiz access and attempts require course enrollment.
+- Quiz scoring and validation remain server-side; submitted student identity comes from the authenticated principal.
+- Quiz input shape and option values are validated before persistence or scoring.
+- Existing JWT validation, BCrypt, role checks, and resource ownership rules were not changed.
 
-- Authentication identity is taken from the authenticated database user.
-- Admin-only user administration remains protected.
-- Instructor course, lesson, assignment and grading operations require course ownership.
-- Students can read only their own enrollments and progress.
-- Assignment and enrollment writes use the authenticated student identity.
-- Late submissions and duplicate submissions are rejected.
-- Profile updates cannot change a user's role or active status.
+## 6. Backend tests before and after
 
-## UI improvements
+- Baseline: `mvn clean test` — **23 passed**, 0 failures/errors.
+- After changes: `mvn clean verify` — **25 passed**, 0 failures/errors/skips; includes two quiz workflow tests and Flyway V1–V4 validation.
+- The Spring Boot package build completed successfully.
 
-- Instructor courses are filtered to courses owned by the signed-in instructor.
-- Course search includes title, category and level.
-- Admin user search includes name, email and role.
-- Shared loading, error, toast and empty-state feedback is present.
-- Destructive actions use confirmation dialogs.
-- Existing responsive navigation and layout remain intact.
+## 7. Frontend tests before and after
 
-## Tests executed
+- Baseline: **2 Jasmine/Karma tests passed**.
+- After dependency lock updates and clean `npm ci`: **2 tests passed**.
+- Production Angular build succeeded.
+- The existing two tests cover API service session/token behavior; broader dashboard and UI workflow tests remain a gap.
 
-### Backend
+## 8. Build results
 
-Command:
+- Backend: `mvn clean verify` — **BUILD SUCCESS**.
+- Frontend: `npm ci`, `npm test -- --watch=false --browsers=ChromeHeadless`, and `npm run build` — all succeeded.
 
-```powershell
-cd backend
-C:\Users\Shray\.m2\apache-maven-3.9.9\bin\mvn.cmd clean verify
-```
+## 9. PostgreSQL verification status
 
-Actual result: **BUILD SUCCESS**.
+PostgreSQL support and Flyway configuration are present. H2 integration tests successfully applied all four real migrations. A TCP check to localhost port 5432 responded, but this environment has no configured `DATABASE_URL`, username/password, Docker CLI, `psql`, or `pg_isready`; therefore I could not establish that the listener is PostgreSQL, authenticate, run CRUD against PostgreSQL, or verify restart persistence. Live PostgreSQL verification remains pending and is **not claimed as successful**.
 
-- 23 tests executed.
-- 23 passed.
-- 0 failures.
-- 0 errors.
-- 0 skipped.
+## 10. Dependency audit results
 
-Coverage includes authentication, authorization, inactive accounts, student ownership, instructor scoping, JDBC reports and Flyway migration/health behavior.
+- Before safe remediation: **61 findings** — 6 low, 28 moderate, 23 high, 4 critical.
+- After `npm audit fix` without `--force`: **54 findings** — 6 low, 25 moderate, 20 high, 3 critical.
+- Production-only audit: **4 high findings**, in `@angular/common`, `@angular/compiler`, `@angular/core`, and `@angular/router`.
+- npm reports the available Angular fix requires a major version upgrade. Angular remains on the existing v18 line as required; those Angular advisories remain unresolved and should be addressed through a planned compatible framework upgrade.
 
-### Frontend
+## 11. Documentation corrections
 
-Commands:
+- README now lists V4 and quiz API endpoints and distinguishes backend quiz support from incomplete quiz UI.
+- Database design documents the quiz tables and accurately states that the schema has no SQL foreign-key constraints.
+- Audit/report now agree on 4 migrations, 25 backend tests, 2 frontend tests, incomplete quiz UI, and pending live PostgreSQL verification.
 
-```powershell
-cd frontend
-npm ci --cache "C:\Users\Shray\AppData\Local\npm-cache-lms"
-npm run build
-```
+## 12. Teamwork and collaboration evidence
 
-Actual results:
-- **2 Angular Jasmine/Karma unit tests passed**.
-- **Angular production build succeeded**. The build output is in `frontend/dist/gu-lms`.
+Contribution workflow and PR template remain available. No team members, individual contributions, reviews, or PRs were invented. Contribution attribution still requires completion by the team from verifiable evidence.
 
-The dependency audit reports 61 package findings (6 low, 28 moderate, 23 high, 4 critical). These findings should be reviewed before internet-facing deployment; a forced audit upgrade was not applied because Angular compatibility could be affected.
+## 13. Features deliberately left unchanged
 
-## Build and run results
+- Existing architecture, Angular 18/Spring Boot stack, JWT token format, authentication flow, routes, and core workflows.
+- No database migration or destructive data change was made.
+- No forced dependency upgrades or broad refactoring.
+- Existing application UI was not redesigned; quiz question authoring and attempt-taking UI remain incomplete.
 
-- Backend compiles under Java 25 and packages successfully.
-- Flyway applies three migrations during tests.
-- Angular production bundle generated successfully.
-- PostgreSQL itself was not available as a running external service during final local verification, so persistence was verified with the H2 integration suite using the real migrations.
+## 14. Remaining manual actions
 
-## Remaining limitations
+- Configure database credentials and verify the app against the intended PostgreSQL instance, including persistence across restart.
+- Plan a supported Angular upgrade to resolve the remaining production high vulnerabilities; rerun tests and audit afterward.
+- Complete frontend quiz question-authoring and student attempt/history presentation, or describe quizzes as API-only in the submission.
+- Add focused Angular dashboard/workflow tests if time permits.
+- Fill in actual team contribution details and verify the presentation/screenshots against a running application.
 
-- No live PostgreSQL demo service was configured in this environment.
-- Frontend end-to-end browser automation and screenshot reruns require a running backend, database and credentials.
-- Team names and real collaboration history must be supplied by the students; no fabricated history was added.
-- `npm audit` findings require a compatibility review before deployment.
+## 15. Review 2 rubric evidence and estimated score
 
-## How to run
-
-Set database, bootstrap-admin and JWT environment variables from `.env.example`, start PostgreSQL, then run:
-
-```powershell
-cd backend
-mvn spring-boot:run
-```
-
-In another terminal:
-
-```powershell
-cd frontend
-npm ci
-npm start
-```
-
-## Review 2 marking coverage
-
-### Code Quality and Testing - 10 marks
-
-- Modular Spring/Angular structure.
-- 23 passing backend integration tests.
-- 2 passing frontend Jasmine/Karma unit tests.
-- Successful production Angular build.
-- Flyway migration verification.
-- Server-side validation and ownership rules.
-- Loading, error and empty UI states.
-
-### Teamwork and Collaboration - 5 marks
-
-- Contribution workflow is documented in `CONTRIBUTING.md`.
-- GitHub Actions CI builds both backend and frontend.
-- Pull-request template and team contribution matrix template are available.
-- Real team entries remain intentionally blank rather than fabricated.
-
-### Innovation and Extra Effort - 2 marks
-
-- Database-derived course progress visualization.
-- Enrollment and submission integrity rules.
-- Instructor and student scoped analytics.
-- Deadline handling and duplicate-submission prevention.
-- Responsive role-based dashboard and recent activity timeline.
+| Category | Maximum Marks | Evidence to verify | Evidence-based estimate |
+|---|---:|---|---:|
+| Code Quality & Testing | 10 | Backend security/validation, 25 passing backend tests, 2 frontend tests, successful builds; gaps include limited UI tests and pending PostgreSQL run | 7/10 |
+| Teamwork & Collaboration | 5 | Contribution workflow and PR template exist; actual member-level contribution evidence remains unfilled | 3/5 |
+| Innovation / Extra Effort | 2 | Progress analytics, responsive role dashboards, assignment deadlines, activity feed, and quiz backend APIs | 1.5/2 |
+| **Total** | **17** | Overall evidence; score is an estimate, not a guarantee | **11.5/17** |

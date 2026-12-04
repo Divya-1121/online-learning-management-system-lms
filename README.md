@@ -8,6 +8,7 @@ GU LMS is a full-stack online learning management system for managing courses, u
 - User and course management
 - Course catalog, enrollment, and learning-material access
 - Assignment creation, submission, grading, and feedback
+- Backend multiple-choice quiz creation, question management, attempts, scoring, and history APIs (quiz authoring and attempt UI are not yet complete)
 - Student progress and enrollment metrics
 - Analytics overview and recent activity feed
 - PostgreSQL persistence with Flyway-versioned schema migrations
@@ -162,7 +163,7 @@ cd backend
 mvn verify
 ```
 
-The tests boot the full application on in-memory H2 using the same Flyway migrations, generate their own random secrets, and cover authentication, authorization, the JDBC reports and the migrations. GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests and the frontend build on every push and pull request.
+The tests boot the full application on in-memory H2 using the same Flyway migrations, generate their own random secrets, and cover authentication, authorization, quiz workflows, the JDBC reports and the migrations. GitHub Actions (`.github/workflows/ci.yml`) runs backend tests, frontend tests, and the frontend build on every push and pull request.
 
 Frontend tests and production build:
 
@@ -175,9 +176,9 @@ npm run build
 
 ## API areas
 
-The backend exposes endpoints for authentication, users, courses, lessons, enrollments, progress, assignments, submissions, analytics, activity, settings, and database health checks.
+The backend exposes endpoints for authentication, users, courses, lessons, enrollments, progress, assignments, submissions, quizzes, analytics, activity, settings, and database health checks.
 
-Key resources include `/api/auth/login`, `/api/users`, `/api/courses`, `/api/enrollments`, `/api/assignments`, `/api/submissions`, `/api/analytics/overview`, `/api/activity`, and `/api/health/database`.
+Key resources include `/api/auth/login`, `/api/users`, `/api/courses`, `/api/enrollments`, `/api/assignments`, `/api/submissions`, `/api/courses/{courseId}/quizzes`, `/api/quizzes/{quizId}/questions`, `/api/quizzes/{quizId}/attempt`, `/api/analytics/overview`, `/api/activity`, and `/api/health/database`.
 
 JDBC-backed report endpoints:
 

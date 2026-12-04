@@ -5,7 +5,7 @@
 1. Create a branch from `main`: `feature/<short-name>` or `fix/<short-name>`.
 2. Keep commits small and use clear messages in the imperative mood (`Add course progress report`).
 3. Open a pull request. At least one teammate reviews it before merging.
-4. CI must pass (backend tests and frontend build) before merging.
+4. CI must pass (backend tests, frontend tests, and frontend production build) before merging.
 
 ## Code standards
 

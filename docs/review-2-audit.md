@@ -7,7 +7,7 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 | Area | Status | Evidence / remaining action |
 |---|---|---|
 | Project structure | Complete | Separate backend, frontend, documentation, CI, and scripts |
-| PostgreSQL / Flyway | Complete | V1-V3 migrations; Hibernate validation |
+| PostgreSQL / Flyway | Partially implemented | PostgreSQL configuration and Flyway V1-V4 exist; live connection/persistence verification is blocked because this environment has no DB credentials or PostgreSQL client |
 | JWT / RBAC | Complete | BCrypt, signed JWT, inactive-user rejection, method security |
 | Admin user CRUD | Complete | Create, list, edit, deactivate, delete, role changes |
 | Profile management | Complete | Dedicated authenticated `/api/users/me` endpoint |
@@ -19,17 +19,17 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 | Assignment CRUD | Complete | Create, edit, delete, deadlines and confirmation controls implemented |
 | Assignment submission | Complete | Enrollment check, deadline check, duplicate-submission protection |
 | Assignment grading | Complete | Owner-only grading, feedback, assignment point validation |
-| Student grades / feedback | Partially implemented | Submission response exposes grade/feedback; dedicated history view can be enhanced |
-| Quiz creation / attempts | Complete | V4 quiz, question, attempt tables; owner creation; student attempt/history APIs |
+| Student grades / feedback | Complete | Authenticated student submission-history endpoint and dashboard show grades and feedback |
+| Quiz creation / attempts | Partially implemented | V4 schema and instructor/student APIs exist; current UI lists quizzes but does not manage questions or submit quiz attempts |
 | Admin analytics | Complete | Database-backed overview and course reports |
 | Instructor analytics | Complete | Scoped by authenticated instructor identity |
 | Activity monitoring | Complete | Persistent activity feed for key events |
 | Loading / empty / error states | Needs improvement | Shared loading/error/toast states added; per-action disable states remain |
 | Responsive UI | Complete | Desktop, tablet, phone breakpoints and navigation drawer |
 | Confirmation dialogs | Complete | Browser confirmations for destructive actions |
-| Automated backend tests | Complete in source; execution pending | MockMvc, authorization, migration and JDBC tests exist |
-| Automated frontend tests | Complete | Jasmine/Karma infrastructure and focused API service spec added |
-| Presentation | Complete | PPTX/PDF submission pack generated from real architecture and screenshots |
+| Automated backend tests | Complete for current suite | `mvn clean verify` executed after targeted quiz test additions: 25 passed |
+| Automated frontend tests | Complete, limited coverage | 2 Jasmine/Karma API service tests pass; dashboard and user workflow specs are not present |
+| Presentation | Complete | PPTX/PDF submission files exist; screenshot rerun/live app walkthrough not verified in this environment |
 | Team evidence | Needs improvement | Templates supplied; real people and PRs must be filled in by team |
 
 ## Critical behavior verified in code
@@ -41,10 +41,11 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 - Progress is calculated by counting completed lesson records.
 - Duplicate enrollment and duplicate submission are prohibited.
 - Assignment due dates reject late submissions.
+- Quiz question retrieval omits correct answers; quiz attempts require enrollment.
 - User updates never allow a non-admin to change role or active status.
 
 ## Known limitations
 
 - No external object-storage integration is introduced; course materials remain text/syllabus data.
 - Production PostgreSQL and demo credentials require environment variables.
-- Quiz entities were not present in the baseline and are not claimed as implemented.
+- Quiz management/attempt UI is incomplete; backend API and persistence exist.

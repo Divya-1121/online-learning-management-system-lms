@@ -450,9 +450,7 @@ class LmsService {
 
     @Transactional(readOnly = true)
     List<Submission> studentSubmissions(Long studentId) {
-        return submissions.findAll().stream()
-                .filter(submission -> submission.getStudentId().equals(studentId))
-                .toList();
+        return submissions.findByStudentId(studentId);
     }
 
     @Transactional
@@ -475,8 +473,11 @@ class LmsService {
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> notFound("Quiz not found"));
         requireCourseOwnership(course(quiz.getCourseId()), actor);
         Object rawOptions = values.get("options");
-        if (!(rawOptions instanceof List<?> options) || options.size() < 2)
-            throw bad("At least two quiz options are required");
+        if (!(rawOptions instanceof List<?> options) || options.size() < 2 || options.size() > 10)
+            throw bad("A quiz question must have between 2 and 10 options");
+        if (options.stream().anyMatch(option ->
+                !(option instanceof String text) || text.isBlank() || text.length() > 300))
+            throw bad("Quiz options must be non-empty text of at most 300 characters");
         int correctOption = integer(values, "correctOption", 0, options.size() - 1);
         try {
             String json = objectMapper.writeValueAsString(options);
@@ -492,7 +493,7 @@ class LmsService {
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> notFound("Quiz not found"));
         verifyEnrollment(student.getId(), quiz.getCourseId());
         List<Map<String, Object>> result = new ArrayList<>();
-        for (QuizQuestion question : quizQuestions.findByQuizId(quizId)) {
+        for (QuizQuestion question : quizQuestions.findByQuizIdOrderByIdAsc(quizId)) {
             try {
                 List<?> options = objectMapper.readValue(question.getOptionsJson(),
                         new TypeReference<List<?>>() {});
@@ -513,14 +514,24 @@ class LmsService {
         Object rawAnswers = values.get("answers");
         if (!(rawAnswers instanceof List<?> answers))
             throw bad("answers is required");
-        List<QuizQuestion> questions = quizQuestions.findByQuizId(quizId);
+        List<QuizQuestion> questions = quizQuestions.findByQuizIdOrderByIdAsc(quizId);
+        if (questions.isEmpty()) throw bad("This quiz has no questions");
+        if (answers.size() != questions.size())
+            throw bad("Submit exactly one answer for each quiz question");
         int score = 0;
-        for (int i = 0; i < questions.size() && i < answers.size(); i++) {
+        for (int i = 0; i < questions.size(); i++) {
             try {
-                if (Integer.parseInt(answers.get(i).toString()) == questions.get(i).getCorrectOption())
+                int answer = Integer.parseInt(answers.get(i).toString());
+                List<?> options = objectMapper.readValue(questions.get(i).getOptionsJson(),
+                        new TypeReference<List<?>>() {});
+                if (answer < 0 || answer >= options.size()) throw bad("Quiz answer is out of range");
+                if (answer == questions.get(i).getCorrectOption())
                     score++;
-            } catch (Exception ignored) {
-                // An invalid answer counts as incorrect.
+            } catch (NumberFormatException ex) {
+                throw bad("Quiz answers must be numeric option indexes");
+            } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Stored quiz question is invalid");
             }
         }
         QuizAttempt attempt = quizAttempts.save(

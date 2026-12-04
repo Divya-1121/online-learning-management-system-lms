@@ -30,6 +30,7 @@ interface AssignmentRepository extends JpaRepository<Assignment, Long> {
 
 interface SubmissionRepository extends JpaRepository<Submission, Long> {
     List<Submission> findByAssignmentId(Long assignmentId);
+    List<Submission> findByStudentId(Long studentId);
     Optional<Submission> findByAssignmentIdAndStudentId(Long assignmentId, Long studentId);
 }
 
@@ -53,7 +54,7 @@ interface QuizRepository extends JpaRepository<Quiz, Long> {
 }
 
 interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long> {
-    List<QuizQuestion> findByQuizId(Long quizId);
+    List<QuizQuestion> findByQuizIdOrderByIdAsc(Long quizId);
 }
 
 interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> {
