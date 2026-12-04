@@ -8,7 +8,7 @@ GU LMS is a full-stack online learning management system for managing courses, u
 - User and course management
 - Course catalog, enrollment, and learning-material access
 - Assignment creation, submission, grading, and feedback
-- Backend multiple-choice quiz creation, question management, attempts, scoring, and history APIs (quiz authoring and attempt UI are not yet complete)
+- Multiple-choice quiz creation, question management, attempts, scoring, and attempt history for instructors and enrolled students
 - Student progress and enrollment metrics
 - Analytics overview and recent activity feed
 - PostgreSQL persistence with Flyway-versioned schema migrations
@@ -170,7 +170,7 @@ Frontend tests and production build:
 ```bash
 cd frontend
 npm ci
-npm test -- --watch=false --browsers=ChromeHeadless
+npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
 npm run build
 ```
 

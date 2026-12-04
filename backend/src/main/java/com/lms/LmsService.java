@@ -507,6 +507,34 @@ class LmsService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    List<Map<String, Object>> quizQuestionsForInstructor(Long quizId, User instructor) {
+        Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> notFound("Quiz not found"));
+        requireCourseOwnership(course(quiz.getCourseId()), instructor);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (QuizQuestion question : quizQuestions.findByQuizIdOrderByIdAsc(quizId)) {
+            try {
+                List<?> options = objectMapper.readValue(question.getOptionsJson(), new TypeReference<List<?>>() {});
+                result.add(Map.of("id", question.getId(), "quizId", quizId, "prompt", question.getPrompt(),
+                        "options", options, "correctOption", question.getCorrectOption()));
+            } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Stored quiz question is invalid");
+            }
+        }
+        return result;
+    }
+
+    @Transactional
+    void deleteQuizQuestion(Long quizId, Long questionId, User instructor) {
+        Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> notFound("Quiz not found"));
+        requireCourseOwnership(course(quiz.getCourseId()), instructor);
+        if (!quizQuestions.existsById(questionId)
+                || !quizQuestions.findById(questionId).orElseThrow().getQuizId().equals(quizId))
+            throw notFound("Quiz question not found");
+        quizQuestions.deleteById(questionId);
+    }
+
     @Transactional
     QuizAttempt submitQuiz(Long quizId, Map<String, Object> values, User student) {
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> notFound("Quiz not found"));

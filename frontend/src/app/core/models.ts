@@ -132,3 +132,20 @@ export interface Quiz {
   title: string;
   description: string;
 }
+
+export interface QuizQuestion {
+  id: number;
+  quizId?: number;
+  prompt: string;
+  options: string[];
+  correctOption?: number;
+}
+
+export interface QuizAttempt {
+  id: number;
+  quizId: number;
+  studentId: number;
+  score: number;
+  totalQuestions: number;
+  attemptedAt: string;
+}

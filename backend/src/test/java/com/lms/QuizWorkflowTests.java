@@ -56,6 +56,12 @@ class QuizWorkflowTests extends IntegrationTestBase {
                         .content(body(Map.of("prompt", "Choose the correct option",
                                 "options", List.of("Wrong", "Correct"), "correctOption", 1))))
                 .andExpect(status().isOk());
+        MvcResult managedQuestions = mvc.perform(get("/api/quizzes/" + quizId + "/questions/manage")
+                        .header(HttpHeaders.AUTHORIZATION, instructor))
+                .andExpect(status().isOk()).andReturn();
+        JsonNode managedQuestion = json.readTree(managedQuestions.getResponse().getContentAsString()).get(0);
+        assertThat(managedQuestion.get("correctOption").asInt()).isEqualTo(1);
+        assertThat(managedQuestion.get("options").size()).isEqualTo(2);
         mvc.perform(post("/api/quizzes/" + quizId + "/questions")
                         .header(HttpHeaders.AUTHORIZATION, instructor)
                         .contentType(MediaType.APPLICATION_JSON)

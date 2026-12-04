@@ -16,6 +16,8 @@ import {
   PlatformSettings,
   Submission,
   Quiz,
+  QuizAttempt,
+  QuizQuestion,
   UserForm,
   UserRole,
 } from '../../core/models';
@@ -58,8 +60,12 @@ export class DashboardComponent implements OnInit {
   studentSubmissions: Submission[] = [];
   quizzes: Quiz[] = [];
   selectedQuiz: Quiz | null = null;
+  quizQuestions: QuizQuestion[] = [];
+  quizAttempts: QuizAttempt[] = [];
+  quizAnswers: Record<number, number | null> = {};
   quizTitle = '';
   quizDescription = '';
+  newQuestion = { prompt: '', optionsText: '', correctOption: 0 };
 
   // ---- Selection state ----
   selectedCourse: Course | null = null;
@@ -121,6 +127,13 @@ export class DashboardComponent implements OnInit {
   get filteredUsers(): LmsUser[] {
     const query = this.userSearch.trim().toLocaleLowerCase();
     return this.users.filter((user) => `${user.name} ${user.email} ${user.role}`.toLocaleLowerCase().includes(query));
+  }
+
+  get quizCourses(): Course[] {
+    const visible = this.filteredCourses;
+    return this.isStudent
+      ? visible.filter((course) => this.enrollments.some((enrollment) => enrollment.courseId === course.id))
+      : visible;
   }
 
   get monthlyEnrollmentMaximum(): number {
@@ -267,6 +280,10 @@ export class DashboardComponent implements OnInit {
   selectCourse(course: Course | null): void {
     this.selectedCourse = course;
     this.selectedAssignment = null;
+    this.selectedQuiz = null;
+    this.quizQuestions = [];
+    this.quizAttempts = [];
+    this.quizAnswers = {};
     this.assignments = [];
     if (course) {
       this.api
@@ -407,15 +424,99 @@ export class DashboardComponent implements OnInit {
 
   createQuiz(): void {
     if (!this.selectedCourse || !this.quizTitle.trim()) return;
-    this.api.post<Quiz>(`/courses/${this.selectedCourse.id}/quizzes`, {
-      title: this.quizTitle.trim(),
-      description: this.quizDescription.trim(),
-    }).subscribe({
+    this.api
+      .post<Quiz>(`/courses/${this.selectedCourse.id}/quizzes`, {
+        title: this.quizTitle.trim(),
+        description: this.quizDescription.trim(),
+      })
+      .subscribe({
+        next: () => {
+          this.quizTitle = '';
+          this.quizDescription = '';
+          this.notice('Quiz created');
+          this.selectCourse(this.selectedCourse);
+        },
+        error: this.onError,
+      });
+  }
+
+  selectQuiz(quiz: Quiz | null): void {
+    this.selectedQuiz = quiz;
+    this.quizQuestions = [];
+    this.quizAttempts = [];
+    this.quizAnswers = {};
+    if (!quiz) return;
+    if (this.isInstructor) {
+      this.api.get<QuizQuestion[]>(`/quizzes/${quiz.id}/questions/manage`).subscribe({
+        next: (value) => (this.quizQuestions = value),
+        error: this.onError,
+      });
+      return;
+    }
+    this.api.get<QuizQuestion[]>(`/quizzes/${quiz.id}/questions`).subscribe({
+      next: (value) => {
+        this.quizQuestions = value;
+        this.quizAnswers = Object.fromEntries(value.map((question) => [question.id, null]));
+      },
+      error: this.onError,
+    });
+    this.api.get<QuizAttempt[]>(`/quizzes/${quiz.id}/attempts`).subscribe({
+      next: (value) => (this.quizAttempts = value),
+      error: this.onError,
+    });
+  }
+
+  addQuizQuestion(): void {
+    if (!this.selectedQuiz || !this.newQuestion.prompt.trim()) return;
+    const options = this.newQuestion.optionsText
+      .split('\n')
+      .map((option) => option.trim())
+      .filter(Boolean);
+    if (options.length < 2 || options.length > 10) {
+      this.fail({ message: 'Add between 2 and 10 answer options, one per line.' });
+      return;
+    }
+    if (this.newQuestion.correctOption < 0 || this.newQuestion.correctOption >= options.length) {
+      this.fail({ message: 'The correct answer must match one of the option numbers.' });
+      return;
+    }
+    this.api
+      .post<QuizQuestion>(`/quizzes/${this.selectedQuiz.id}/questions`, {
+        prompt: this.newQuestion.prompt.trim(),
+        options,
+        correctOption: this.newQuestion.correctOption,
+      })
+      .subscribe({
+        next: () => {
+          this.newQuestion = { prompt: '', optionsText: '', correctOption: 0 };
+          this.notice('Question added');
+          this.selectQuiz(this.selectedQuiz);
+        },
+        error: this.onError,
+      });
+  }
+
+  deleteQuizQuestion(question: QuizQuestion): void {
+    if (!this.selectedQuiz || !confirm('Delete this quiz question?')) return;
+    this.api.delete(`/quizzes/${this.selectedQuiz.id}/questions/${question.id}`).subscribe({
       next: () => {
-        this.quizTitle = '';
-        this.quizDescription = '';
-        this.notice('Quiz created');
-        this.selectCourse(this.selectedCourse);
+        this.notice('Question deleted');
+        this.selectQuiz(this.selectedQuiz);
+      },
+      error: this.onError,
+    });
+  }
+
+  submitQuiz(): void {
+    if (!this.selectedQuiz || this.quizQuestions.some((question) => this.quizAnswers[question.id] == null)) {
+      this.fail({ message: 'Answer every question before submitting.' });
+      return;
+    }
+    const answers = this.quizQuestions.map((question) => this.quizAnswers[question.id] as number);
+    this.api.post<QuizAttempt>(`/quizzes/${this.selectedQuiz.id}/attempt`, { answers }).subscribe({
+      next: (attempt) => {
+        this.quizAttempts = [attempt, ...this.quizAttempts];
+        this.notice(`Quiz submitted: ${attempt.score}/${attempt.totalQuestions}`);
       },
       error: this.onError,
     });

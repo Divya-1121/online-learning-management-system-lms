@@ -139,6 +139,56 @@ nav button:focus-visible {
 .wide-select {
   max-width: 100%;
 }
+.quiz-editor,
+.quiz-attempt {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #eeeef3;
+}
+.quiz-editor input,
+.quiz-editor textarea {
+  display: block;
+  width: min(100%, 720px);
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #dedee7;
+  border-radius: 5px;
+  font: inherit;
+}
+.quiz-question {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #e8e7ef;
+  border-radius: 8px;
+  background: #fff;
+}
+.quiz-question strong,
+.quiz-question small {
+  display: block;
+}
+.quiz-question small {
+  margin-top: 6px;
+  color: #858593;
+  line-height: 1.5;
+}
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  color: #494956;
+  font-size: 13px;
+}
+.quiz-option input {
+  accent-color: #7563ed;
+}
+.quiz-history {
+  margin-top: 24px;
+}
 @media (max-width: 760px) {
   .profile-actions {
     flex-wrap: wrap;

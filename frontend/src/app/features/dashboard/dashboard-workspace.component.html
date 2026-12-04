@@ -16,11 +16,7 @@
       >
         ✓ <span>Assignments</span>
       </button>
-      <button
-        *ngIf="isInstructor || isStudent"
-        [class.active]="active === 'Quizzes'"
-        (click)="navigate('Quizzes')"
-      >
+      <button *ngIf="isInstructor || isStudent" [class.active]="active === 'Quizzes'" (click)="navigate('Quizzes')">
         ? <span>Quizzes</span>
       </button>
       <button *ngIf="isAdmin" [class.active]="active === 'Users'" (click)="navigate('Users')">
@@ -352,8 +348,11 @@
         >
           Submit assignment
         </button>
-        <div class="panel-head" style="margin-top:24px">
-          <div><h2>My grades and feedback</h2><p>Latest assignment submissions.</p></div>
+        <div class="panel-head" style="margin-top: 24px">
+          <div>
+            <h2>My grades and feedback</h2>
+            <p>Latest assignment submissions.</p>
+          </div>
         </div>
         <div class="assignment-row" *ngFor="let submission of studentSubmissions">
           <div>
@@ -367,23 +366,105 @@
 
       <section *ngIf="active === 'Quizzes'" class="panel page-panel">
         <div class="panel-head">
-          <div><h2>Course quizzes</h2><p>Create quizzes and take them within enrolled courses.</p></div>
+          <div>
+            <h2>Course quizzes</h2>
+            <p>
+              {{
+                isInstructor ? 'Create questions and manage your assessments.' : 'Take quizzes and review your scores.'
+              }}
+            </p>
+          </div>
         </div>
-        <label class="field-label">Course
+        <label class="field-label"
+          >Course
           <select class="wide-select" [(ngModel)]="selectedCourse" (ngModelChange)="selectCourse($event)">
             <option [ngValue]="null">Select a course</option>
-            <option *ngFor="let course of filteredCourses" [ngValue]="course">{{ course.title }}</option>
+            <option *ngFor="let course of quizCourses" [ngValue]="course">{{ course.title }}</option>
           </select>
         </label>
         <div *ngIf="isInstructor" class="modal-actions">
           <input [(ngModel)]="quizTitle" placeholder="Quiz title" aria-label="Quiz title" />
           <input [(ngModel)]="quizDescription" placeholder="Description" aria-label="Quiz description" />
-          <button class="primary" (click)="createQuiz()" [disabled]="!selectedCourse || !quizTitle.trim()">Create quiz</button>
+          <button class="primary" (click)="createQuiz()" [disabled]="!selectedCourse || !quizTitle.trim()">
+            Create quiz
+          </button>
         </div>
         <div class="assignment-row" *ngFor="let quiz of quizzes">
-          <div><strong>{{ quiz.title }}</strong><small>{{ quiz.description || 'No description' }}</small></div>
+          <div>
+            <strong>{{ quiz.title }}</strong
+            ><small>{{ quiz.description || 'No description' }}</small>
+          </div>
+          <button class="link" (click)="selectQuiz(quiz)">
+            {{ selectedQuiz?.id === quiz.id ? 'Selected' : 'Open quiz' }}
+          </button>
         </div>
         <p class="empty-state" *ngIf="quizzes.length === 0">No quizzes are available for the selected course.</p>
+
+        <div *ngIf="selectedQuiz && isInstructor" class="quiz-editor">
+          <div class="panel-head">
+            <div>
+              <h3>{{ selectedQuiz.title }} questions</h3>
+              <p>Add two to ten options per question, one option per line.</p>
+            </div>
+          </div>
+          <input [(ngModel)]="newQuestion.prompt" placeholder="Question prompt" aria-label="Question prompt" />
+          <textarea
+            [(ngModel)]="newQuestion.optionsText"
+            rows="4"
+            placeholder="Option 1&#10;Option 2&#10;Option 3"
+            aria-label="Answer options"
+          ></textarea>
+          <label class="field-label"
+            >Correct option number (starting at 1)
+            <input
+              type="number"
+              min="1"
+              max="10"
+              [ngModel]="newQuestion.correctOption + 1"
+              (ngModelChange)="newQuestion.correctOption = $event - 1"
+            />
+          </label>
+          <button
+            class="primary"
+            (click)="addQuizQuestion()"
+            [disabled]="!newQuestion.prompt.trim() || !newQuestion.optionsText.trim()"
+          >
+            Add question
+          </button>
+          <div class="quiz-question" *ngFor="let question of quizQuestions; let index = index">
+            <div>
+              <strong>{{ index + 1 }}. {{ question.prompt }}</strong
+              ><small>{{ question.options.join(' · ') }} · Correct: {{ question.correctOption! + 1 }}</small>
+            </div>
+            <button class="table-action danger" (click)="deleteQuizQuestion(question)">Delete</button>
+          </div>
+          <p class="empty-state" *ngIf="quizQuestions.length === 0">No questions yet. Add the first question above.</p>
+        </div>
+
+        <div *ngIf="selectedQuiz && isStudent" class="quiz-attempt">
+          <h3>{{ selectedQuiz.title }}</h3>
+          <div class="quiz-question" *ngFor="let question of quizQuestions; let index = index">
+            <strong>{{ index + 1 }}. {{ question.prompt }}</strong>
+            <label class="quiz-option" *ngFor="let option of question.options; let optionIndex = index">
+              <input
+                type="radio"
+                [name]="'question-' + question.id"
+                [value]="optionIndex"
+                [(ngModel)]="quizAnswers[question.id]"
+              />
+              <span>{{ option }}</span>
+            </label>
+          </div>
+          <button class="primary" (click)="submitQuiz()" [disabled]="quizQuestions.length === 0">Submit quiz</button>
+          <div class="quiz-history" *ngIf="quizAttempts.length">
+            <h3>Attempt history</h3>
+            <div class="assignment-row" *ngFor="let attempt of quizAttempts">
+              <strong>{{ attempt.score }}/{{ attempt.totalQuestions }}</strong
+              ><small>{{ attempt.attemptedAt | date: 'medium' }}</small>
+            </div>
+          </div>
+          <p class="empty-state" *ngIf="quizQuestions.length === 0">This quiz has no questions yet.</p>
+        </div>
       </section>
 
       <section *ngIf="active === 'Users' && isAdmin" class="panel page-panel">

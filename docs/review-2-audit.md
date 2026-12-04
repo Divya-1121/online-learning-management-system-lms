@@ -20,7 +20,7 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 | Assignment submission | Complete | Enrollment check, deadline check, duplicate-submission protection |
 | Assignment grading | Complete | Owner-only grading, feedback, assignment point validation |
 | Student grades / feedback | Complete | Authenticated student submission-history endpoint and dashboard show grades and feedback |
-| Quiz creation / attempts | Partially implemented | V4 schema and instructor/student APIs exist; current UI lists quizzes but does not manage questions or submit quiz attempts |
+| Quiz creation / attempts | Complete | V4 schema, owner-only question management, enrolled-student attempts, scoring, history, and Angular UI |
 | Admin analytics | Complete | Database-backed overview and course reports |
 | Instructor analytics | Complete | Scoped by authenticated instructor identity |
 | Activity monitoring | Complete | Persistent activity feed for key events |
@@ -28,7 +28,7 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 | Responsive UI | Complete | Desktop, tablet, phone breakpoints and navigation drawer |
 | Confirmation dialogs | Complete | Browser confirmations for destructive actions |
 | Automated backend tests | Complete for current suite | `mvn clean verify` executed after targeted quiz test additions: 25 passed |
-| Automated frontend tests | Complete, limited coverage | 2 Jasmine/Karma API service tests pass; dashboard and user workflow specs are not present |
+| Automated frontend tests | Improved, still limited | 5 Jasmine/Karma API/session tests cover token handling and session lifecycle; dashboard workflow specs remain a gap |
 | Presentation | Complete | PPTX/PDF submission files exist; screenshot rerun/live app walkthrough not verified in this environment |
 | Team evidence | Needs improvement | Templates supplied; real people and PRs must be filled in by team |
 
@@ -48,4 +48,4 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 
 - No external object-storage integration is introduced; course materials remain text/syllabus data.
 - Production PostgreSQL and demo credentials require environment variables.
-- Quiz management/attempt UI is incomplete; backend API and persistence exist.
+- Quiz UI is implemented for question authoring, student attempts, and attempt history; broader dashboard UI automation remains a gap.

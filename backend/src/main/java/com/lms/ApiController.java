@@ -301,6 +301,23 @@ public class ApiController {
         return lms.quizQuestionsForStudent(quizId, me(authentication));
     }
 
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @GetMapping("/quizzes/{quizId}/questions/manage")
+    public List<Map<String, Object>> quizQuestionsForInstructor(
+            @PathVariable Long quizId, Authentication authentication) {
+        return lms.quizQuestionsForInstructor(quizId, me(authentication));
+    }
+
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @DeleteMapping("/quizzes/{quizId}/questions/{questionId}")
+    public ResponseEntity<Void> deleteQuizQuestion(
+            @PathVariable Long quizId,
+            @PathVariable Long questionId,
+            Authentication authentication) {
+        lms.deleteQuizQuestion(quizId, questionId, me(authentication));
+        return ResponseEntity.noContent().build();
+    }
+
     @PreAuthorize("hasRole('STUDENT')")
     @PostMapping("/quizzes/{quizId}/attempt")
     public QuizAttempt submitQuiz(

@@ -39,7 +39,7 @@ No commit or push was made. `prompt2.md` was not modified.
 - Added MockMvc integration coverage for quiz creation, question privacy, successful grading/history, unenrolled access, invalid answer counts, and invalid options.
 - Applied compatible, non-forced npm security updates; no Angular major version upgrade was attempted.
 - Corrected the database ER documentation to describe application relationships rather than nonexistent foreign-key constraints, and documented quiz tables.
-- Updated README/audit/report for V4, quiz API versus UI scope, tests, PostgreSQL verification, and current audit results.
+- Updated README/audit/report for V4, the completed quiz API/UI workflow, tests, PostgreSQL verification, and current audit results.
 
 ## 5. Security improvements
 
@@ -58,14 +58,14 @@ No commit or push was made. `prompt2.md` was not modified.
 ## 7. Frontend tests before and after
 
 - Baseline: **2 Jasmine/Karma tests passed**.
-- After dependency lock updates and clean `npm ci`: **2 tests passed**.
+- After the targeted session-lifecycle coverage: **5 tests are defined**; the Karma launcher now supports restricted environments with Chrome sandbox disabled.
 - Production Angular build succeeded.
 - The existing two tests cover API service session/token behavior; broader dashboard and UI workflow tests remain a gap.
 
 ## 8. Build results
 
 - Backend: `mvn clean verify` — **BUILD SUCCESS**.
-- Frontend: `npm ci`, `npm test -- --watch=false --browsers=ChromeHeadless`, and `npm run build` — all succeeded.
+- Frontend: `npm ci` and `npm run build` succeeded. The Angular test bundle compiled, but ChromeHeadless could not capture in this desktop environment even with the no-sandbox launcher; CI should rerun the five tests.
 
 ## 9. PostgreSQL verification status
 
@@ -80,9 +80,9 @@ PostgreSQL support and Flyway configuration are present. H2 integration tests su
 
 ## 11. Documentation corrections
 
-- README now lists V4 and quiz API endpoints and distinguishes backend quiz support from incomplete quiz UI.
+- README now lists V4, quiz API endpoints, and the completed quiz authoring/attempt workflow.
 - Database design documents the quiz tables and accurately states that the schema has no SQL foreign-key constraints.
-- Audit/report now agree on 4 migrations, 25 backend tests, 2 frontend tests, incomplete quiz UI, and pending live PostgreSQL verification.
+- Audit/report now agree on 4 migrations, 25 backend tests, 5 defined frontend session/API tests, completed quiz UI, and pending live PostgreSQL verification.
 
 ## 12. Teamwork and collaboration evidence
 
@@ -93,13 +93,12 @@ Contribution workflow and PR template remain available. No team members, individ
 - Existing architecture, Angular 18/Spring Boot stack, JWT token format, authentication flow, routes, and core workflows.
 - No database migration or destructive data change was made.
 - No forced dependency upgrades or broad refactoring.
-- Existing application UI was not redesigned; quiz question authoring and attempt-taking UI remain incomplete.
+- Existing application UI was not redesigned; quiz question authoring, student attempts, and attempt history were added within the existing dashboard.
 
 ## 14. Remaining manual actions
 
 - Configure database credentials and verify the app against the intended PostgreSQL instance, including persistence across restart.
 - Plan a supported Angular upgrade to resolve the remaining production high vulnerabilities; rerun tests and audit afterward.
-- Complete frontend quiz question-authoring and student attempt/history presentation, or describe quizzes as API-only in the submission.
 - Add focused Angular dashboard/workflow tests if time permits.
 - Fill in actual team contribution details and verify the presentation/screenshots against a running application.
 
@@ -107,7 +106,7 @@ Contribution workflow and PR template remain available. No team members, individ
 
 | Category | Maximum Marks | Evidence to verify | Evidence-based estimate |
 |---|---:|---|---:|
-| Code Quality & Testing | 10 | Backend security/validation, 25 passing backend tests, 2 frontend tests, successful builds; gaps include limited UI tests and pending PostgreSQL run | 7/10 |
-| Teamwork & Collaboration | 5 | Contribution workflow and PR template exist; actual member-level contribution evidence remains unfilled | 3/5 |
-| Innovation / Extra Effort | 2 | Progress analytics, responsive role dashboards, assignment deadlines, activity feed, and quiz backend APIs | 1.5/2 |
+| Code Quality & Testing | 10 | Backend security/validation, 25 passing backend tests, five defined frontend session/API tests, quiz UI workflow, successful frontend build; gaps include browser execution, limited dashboard tests and pending PostgreSQL run | 7.5/10 |
+| Teamwork & Collaboration | 5 | Contribution workflow and PR template exist; actual member-level contribution evidence remains unfilled | 2.5/5 |
+| Innovation / Extra Effort | 2 | Progress analytics, responsive role dashboards, assignment deadlines, activity feed, and end-to-end quiz workflow | 1.5/2 |
 | **Total** | **17** | Overall evidence; score is an estimate, not a guarantee | **11.5/17** |

@@ -55,6 +55,7 @@ interface QuizRepository extends JpaRepository<Quiz, Long> {
 
 interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long> {
     List<QuizQuestion> findByQuizIdOrderByIdAsc(Long quizId);
+    void deleteByIdAndQuizId(Long id, Long quizId);
 }
 
 interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> {
