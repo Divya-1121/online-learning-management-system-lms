@@ -165,6 +165,8 @@ mvn verify
 
 The tests boot the full application on in-memory H2 using the same Flyway migrations, generate their own random secrets, and cover authentication, authorization, quiz workflows, the JDBC reports and the migrations. GitHub Actions (`.github/workflows/ci.yml`) runs backend tests, frontend tests, and the frontend build on every push and pull request.
 
+The backend H2 integration tests and live PostgreSQL verification are separate checks. CI also starts PostgreSQL 16 with test-only environment credentials, starts the packaged backend against it, checks `/api/health/database` and successful Flyway versions V1-V4, then authenticates an instructor to create and read a course. It stops and restarts the backend and verifies the instructor can log in and read the same course again. The smoke-test script is `backend/scripts/postgresql-smoke-test.sh`; a passing H2 test suite alone does not establish PostgreSQL connectivity or persistence. Report PostgreSQL verification as passed only after the corresponding GitHub Actions job succeeds.
+
 Frontend tests and production build:
 
 ```bash

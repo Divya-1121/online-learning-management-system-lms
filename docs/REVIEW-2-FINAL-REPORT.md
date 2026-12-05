@@ -69,7 +69,7 @@ No commit or push was made. `prompt2.md` was not modified.
 
 ## 9. PostgreSQL verification status
 
-PostgreSQL support and Flyway configuration are present. H2 integration tests successfully applied all four real migrations. A TCP check to localhost port 5432 responded, but this environment has no configured `DATABASE_URL`, username/password, Docker CLI, `psql`, or `pg_isready`; therefore I could not establish that the listener is PostgreSQL, authenticate, run CRUD against PostgreSQL, or verify restart persistence. Live PostgreSQL verification remains pending and is **not claimed as successful**.
+PostgreSQL support and Flyway configuration are present. The existing H2 integration suite applies the same four migration files, but that is not live PostgreSQL verification. A PostgreSQL 16 CI smoke test has now been added; its result is pending until the GitHub Actions run for this change passes. Local verification could not be run because Maven is unavailable and the Docker CLI cannot connect to a running Docker daemon. PostgreSQL verification is **not claimed as successful**.
 
 ## 10. Dependency audit results
 
@@ -110,3 +110,10 @@ Contribution workflow and PR template remain available. No team members, individ
 | Teamwork & Collaboration | 5 | Contribution workflow and PR template exist; actual member-level contribution evidence remains unfilled | 2.5/5 |
 | Innovation / Extra Effort | 2 | Progress analytics, responsive role dashboards, assignment deadlines, activity feed, and end-to-end quiz workflow | 1.5/2 |
 | **Total** | **17** | Overall evidence; score is an estimate, not a guarantee | **11.5/17** |
+
+## PostgreSQL CI verification follow-up
+
+- The backend CI job now provisions PostgreSQL 16 using test-only environment values. Existing H2 integration tests remain a separate first step and continue using their H2 test configuration.
+- The PostgreSQL smoke script starts the packaged Spring Boot backend, checks `/api/health/database`, confirms successful Flyway history versions 1 through 4, bootstraps and authenticates an administrator, creates and authenticates an instructor, and creates/reads a course before and after a backend restart.
+- The smoke-test command in CI is `bash scripts/postgresql-smoke-test.sh` from `backend/`, after `mvn -B verify`.
+- **PostgreSQL CI result: pending.** No PostgreSQL verification is claimed until the GitHub Actions run for this change passes. The local environment provides Java 26 but does not have Maven available, so `cd backend; mvn clean verify` could not be run locally.

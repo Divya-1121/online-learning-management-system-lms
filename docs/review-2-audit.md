@@ -7,7 +7,7 @@ The core LMS is implemented as a Spring Boot REST API and an Angular role-based 
 | Area | Status | Evidence / remaining action |
 |---|---|---|
 | Project structure | Complete | Separate backend, frontend, documentation, CI, and scripts |
-| PostgreSQL / Flyway | Partially implemented | PostgreSQL configuration and Flyway V1-V4 exist; live connection/persistence verification is blocked because this environment has no DB credentials or PostgreSQL client |
+| PostgreSQL / Flyway | CI verification pending | PostgreSQL configuration and Flyway V1-V4 exist; a PostgreSQL 16 CI smoke test now checks the migrations, health endpoint, authenticated course CRUD, and persistence after backend restart. Its first passing Actions run is still pending; local verification is unavailable because Maven is not installed and the Docker daemon is not running. |
 | JWT / RBAC | Complete | BCrypt, signed JWT, inactive-user rejection, method security |
 | Admin user CRUD | Complete | Create, list, edit, deactivate, delete, role changes |
 | Profile management | Complete | Dedicated authenticated `/api/users/me` endpoint |

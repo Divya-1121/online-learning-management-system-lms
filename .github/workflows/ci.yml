@@ -8,6 +8,20 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: lms_ci
+          POSTGRES_USER: lms_ci
+          POSTGRES_PASSWORD: ci-only-db-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lms_ci -d lms_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -18,8 +32,24 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      # Tests use in-memory H2 and generate their own secrets; no external services or credentials needed.
-      - run: mvn -B verify
+      - name: Run existing H2 integration tests
+        run: mvn -B verify
+      - name: Verify PostgreSQL 16 migrations, API, and restart persistence
+        env:
+          DATABASE_URL: jdbc:postgresql://localhost:5432/lms_ci
+          DATABASE_USERNAME: lms_ci
+          DATABASE_PASSWORD: ci-only-db-password
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGDATABASE: lms_ci
+          PGUSER: lms_ci
+          PGPASSWORD: ci-only-db-password
+          LMS_AUTH_SECRET: postgresql-ci-only-signing-key-not-for-production-2026
+          LMS_BOOTSTRAP_ADMIN_EMAIL: ci-admin@example.test
+          LMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-admin-password
+          LMS_CI_INSTRUCTOR_EMAIL: ci-instructor@example.test
+          LMS_CI_INSTRUCTOR_PASSWORD: ci-only-instructor-password
+        run: bash scripts/postgresql-smoke-test.sh
 
   frontend:
     runs-on: ubuntu-latest
